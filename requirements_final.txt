@@ -1,0 +1,4 @@
+# Preserve the training environment where practical. Do not reinstall Colab torch.
+-r requirements_advanced.txt
+scikit-learn==1.6.1
+transformers==4.57.6

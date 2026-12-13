@@ -1,0 +1,7 @@
+{
+  "runs": 150,
+  "predictions": 462000,
+  "primary": "E15",
+  "validation_replay_warnings": [],
+  "bootstrap_note": "95% percentile intervals over paired test queries, fixed three support seeds; no multiplicity correction; exploratory comparisons not confirmatory."
+}

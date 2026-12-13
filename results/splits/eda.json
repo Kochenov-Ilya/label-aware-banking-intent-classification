@@ -1,0 +1,10 @@
+{
+  "official_train_rows": 10003,
+  "classes": 77,
+  "min_train_class_count": 35,
+  "max_train_class_count": 187,
+  "mean_words": 11.949415175447365,
+  "median_words": 10.0,
+  "duplicate_normalized_train_rows": 4,
+  "validation_rows": 385
+}

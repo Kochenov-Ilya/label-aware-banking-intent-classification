@@ -1,0 +1,7 @@
+shots,seed,train_val_overlap,test_rows_matching_support,test_rows_matching_validation,test_duplicate_rows,test_rows_matching_official_train
+5,42,0,0,0,1,6
+5,123,0,1,0,1,6
+5,777,0,0,0,1,6
+10,42,0,1,0,1,6
+10,123,0,1,0,1,6
+10,777,0,0,0,1,6

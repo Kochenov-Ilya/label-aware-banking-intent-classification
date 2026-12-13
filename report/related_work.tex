@@ -1,0 +1,32 @@
+\section{Related Work}
+\label{sec:related}
+\paragraph{Sentence embeddings and few-shot intent detection.} \citet{casanueva2020} introduced BANKING77 and showed that pretrained dual encoders can be strong and computationally inexpensive intent classifiers in low-resource settings. Sentence-BERT \citep{reimers2019} established a practical way to produce sentence vectors for similarity-based tasks. Metric learning offers an alternative to a learned classifier: prototypical networks \citep{snell2017} represent a category through the mean of its support representations. Our nearest-centroid baseline uses this principle without episodic meta-training. DNNC \citep{zhang2020} instead transfers natural language inference to discriminative matching between utterances; it learns a pairwise decision rather than relying only on a fixed embedding distance.
+
+\paragraph{Contrastive adaptation.} SupCon \citep{khosla2020} generalizes contrastive learning to supervised class labels, using same-class examples as positives. CPFT \citep{zhang2021} applies self-supervised contrastive pretraining on intent corpora followed by supervised contrastive fine-tuning; its reported BANKING77 accuracies are 80.86\% and 87.20\% for five and ten shots. SetFit \citep{tunstall2022} contrastively fine-tunes a sentence transformer using labeled text pairs and fits a classification head; we implement a BGE-based SetFit competitor. In contrast, the main approach here freezes the encoder and directly adds query-to-label alignment. \citet{zhang2023} demonstrate that direct fine-tuning can compete with continual pretraining, especially when supplemented with contextual augmentation and sequential self-distillation. This motivates our explicit comparison of frozen and fully trainable encoders rather than assuming either is universally preferable.
+
+\paragraph{Semantic labels and augmentation.} QAID \citep{yehudai2023} frames intent recognition using a question-answering-inspired approach. Dynamic label refinement \citep{park2025} uses retrieved training examples and an LLM to disambiguate labels for individual test inputs. On BANKING77, the authors report 87.95\% in the standard 10-shot setting with Llama3-8B. Our descriptions are static, encoded before prediction, and do not require per-query text generation. More recently, \citet{shen2026} align an LLM generator using preference pairs and prototype-based mining to produce synthetic training utterances; their Qwen3-8B generator configuration reports 84.92\% and 90.39\%. That approach uses generated examples to adapt a downstream classifier, whereas our additional signal consists only of class descriptions. These studies motivate careful treatment of semantic ambiguity, but do not establish that our specific objective is unprecedented.
+
+\paragraph{Modern embedding backbones.} BGE-base-en-v1.5 \citep{bge} and Qwen3-Embedding-0.6B \citep{qwen2025} offer general-purpose dense representations with different model sizes and pooling mechanisms. We compare adaptation on both, holding the data protocol fixed. The Qwen3 experiments transfer selected BGE hyperparameters; this is a transfer test, not a comprehensive backbone comparison.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Published BANKING77 accuracy (\%). Values are literature references, not reproduced runs. Protocols, external data, development sets and backbones differ. A dash denotes an unreported value in the cited table.}
+\label{tab:prior}
+\begin{tabularx}{\linewidth}{Xrrl}
+\toprule Method & 5-shot & 10-shot & Source \\
+\midrule
+RoBERTa + classifier & 74.04 & 84.27 & CPFT, Table 2 \\
+USE + CONVERT & 77.75 & 85.19 & CPFT, Table 2 \\
+DNNC & 80.40 & 86.71 & CPFT, Table 2 \\
+CPFT & 80.86 & 87.20 & \citeyearpar{zhang2021} \\
+DFT++ (RoBERTa) & 78.90 & 86.14 & \citeyearpar{zhang2023}, Table 2 \\
+QAID & -- & 89.41 & Park et al., Table 1 \\
+Dynamic label refinement (Llama3-8B) & -- & 87.95 & \citeyearpar{park2025} \\
+Preference-aligned synthesis (Qwen3-8B) & 84.92 & 90.39 & \citeyearpar{shen2026} \\
+\midrule
+Our E15 (custom support + dev) & 86.02 & 88.52 & This study \\
+\bottomrule
+\end{tabularx}
+\end{table}
+The historical CPFT numbers and later reruns are not identical, illustrating sensitivity to evaluation design. The recent synthesis study also reports higher 10-shot accuracy than our method. Consequently, Table~\ref{tab:prior} provides context, not a unified ranking or evidence of SOTA.
+

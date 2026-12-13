@@ -1,0 +1,310 @@
+{
+  "activate_my_card": [
+    "How to activate a newly received bank card so it can be used.",
+    "The customer wants to enable their new card for payments."
+  ],
+  "age_limit": [
+    "Minimum or maximum age requirements for opening or using a bank account.",
+    "The customer asks whether their age makes them eligible for the account."
+  ],
+  "apple_pay_or_google_pay": [
+    "Using a bank card with Apple Pay or Google Pay on a mobile device.",
+    "The customer wants to pay using a digital wallet on their phone."
+  ],
+  "atm_support": [
+    "Which ATMs are supported or where a customer can withdraw cash using the card.",
+    "The customer asks which cash machines accept the card."
+  ],
+  "automatic_top_up": [
+    "Setting up, changing, or disabling automatic account top ups.",
+    "The customer wants their account to be replenished automatically."
+  ],
+  "balance_not_updated_after_bank_transfer": [
+    "An incoming bank transfer was made but the account balance has not increased.",
+    "Money sent to the account by bank transfer is not reflected in the available balance."
+  ],
+  "balance_not_updated_after_cheque_or_cash_deposit": [
+    "A cash or cheque deposit was made but the account balance has not increased.",
+    "Money paid in using a cheque or physical cash is missing from the balance."
+  ],
+  "beneficiary_not_allowed": [
+    "A particular transfer beneficiary or recipient cannot be added or is not permitted.",
+    "The intended recipient is not eligible to receive a transfer."
+  ],
+  "cancel_transfer": [
+    "How to cancel or reverse a bank transfer that the customer initiated.",
+    "The customer wants to stop a transfer already submitted."
+  ],
+  "card_about_to_expire": [
+    "A bank card is approaching its expiration date and the customer needs a replacement or advice.",
+    "The expiry date printed on the card is approaching."
+  ],
+  "card_acceptance": [
+    "Whether a bank card is accepted at a merchant, location, or type of payment terminal.",
+    "The customer asks where they can pay with their card."
+  ],
+  "card_arrival": [
+    "A previously ordered physical card has not arrived or is missing in the mail.",
+    "The ordered card has still not been delivered."
+  ],
+  "card_delivery_estimate": [
+    "How long delivery of a physical card takes or when the card is expected to arrive.",
+    "The customer asks for the expected shipping or delivery time of their card."
+  ],
+  "card_linking": [
+    "How to link an existing card to the customer's account or app.",
+    "The customer wants to connect a card to their banking profile."
+  ],
+  "card_not_working": [
+    "A physical bank card is not functioning or cannot be used, without specifying a particular payment failure.",
+    "The customer reports a general problem using their physical card."
+  ],
+  "card_payment_fee_charged": [
+    "A fee was charged for a purchase made using a payment card.",
+    "The customer was billed a fee for paying by card."
+  ],
+  "card_payment_not_recognised": [
+    "The customer does not recognize a purchase or payment made using their card.",
+    "The customer sees an unfamiliar card purchase."
+  ],
+  "card_payment_wrong_exchange_rate": [
+    "An incorrect currency exchange rate was applied to a purchase made with a payment card.",
+    "The conversion rate used for a card purchase appears wrong."
+  ],
+  "card_swallowed": [
+    "An ATM retained or swallowed the customer's physical card.",
+    "A cash machine kept the card instead of returning it."
+  ],
+  "cash_withdrawal_charge": [
+    "A fee was charged when withdrawing cash from an ATM.",
+    "The customer was charged for taking cash out of a machine."
+  ],
+  "cash_withdrawal_not_recognised": [
+    "The customer does not recognize an ATM cash withdrawal on their account.",
+    "The customer sees an unfamiliar cash machine withdrawal."
+  ],
+  "change_pin": [
+    "How to change or reset the PIN of a bank card.",
+    "The customer wants to set a different card PIN."
+  ],
+  "compromised_card": [
+    "Card details may have been exposed or compromised, and the customer is concerned about card security.",
+    "The customer suspects that their card information has been exposed."
+  ],
+  "contactless_not_working": [
+    "Contactless tap-to-pay with a bank card is not working.",
+    "The customer cannot make a payment by tapping their card."
+  ],
+  "country_support": [
+    "Whether the banking service or account is available in a particular country.",
+    "The customer asks whether the service operates in their country."
+  ],
+  "declined_card_payment": [
+    "A purchase attempted with a payment card was declined or rejected.",
+    "The merchant payment by card was refused."
+  ],
+  "declined_cash_withdrawal": [
+    "An attempted cash withdrawal at an ATM was declined or rejected.",
+    "The cash machine refused to let the customer withdraw money."
+  ],
+  "declined_transfer": [
+    "An attempted bank transfer was declined or rejected.",
+    "The bank rejected a transfer request."
+  ],
+  "direct_debit_payment_not_recognised": [
+    "The customer does not recognize an automatic direct debit from their account.",
+    "The customer sees an unfamiliar direct debit transaction."
+  ],
+  "disposable_card_limits": [
+    "Limits or restrictions on using a disposable or single-use virtual card.",
+    "The customer asks about restrictions on one-time virtual cards."
+  ],
+  "edit_personal_details": [
+    "How to edit the personal information associated with the account, such as name or address.",
+    "The customer needs to update their account profile information."
+  ],
+  "exchange_charge": [
+    "A fee or charge for exchanging one currency into another.",
+    "The customer paid a fee to convert currencies."
+  ],
+  "exchange_rate": [
+    "Information about the currency exchange rate offered by the banking service.",
+    "The customer asks about the rate for converting currencies."
+  ],
+  "exchange_via_app": [
+    "How to convert or exchange currencies within the banking app.",
+    "The customer wants instructions for exchanging money in the app."
+  ],
+  "extra_charge_on_statement": [
+    "An unexpected additional charge appears on the account or card statement.",
+    "The customer notices an unexplained additional amount on the statement."
+  ],
+  "failed_transfer": [
+    "A bank transfer failed or could not be completed.",
+    "A transfer attempt did not go through successfully."
+  ],
+  "fiat_currency_support": [
+    "Which government-issued fiat currencies are supported for holding or exchanging money.",
+    "The customer asks which national currencies the account can hold."
+  ],
+  "get_disposable_virtual_card": [
+    "How to obtain a disposable single-use virtual card.",
+    "The customer wants a virtual card that can be used only once."
+  ],
+  "get_physical_card": [
+    "How to obtain a physical bank card or become eligible for one.",
+    "The customer asks about getting a tangible payment card."
+  ],
+  "getting_spare_card": [
+    "How to get an additional or spare physical card alongside an existing card.",
+    "The customer wants another physical card as a backup."
+  ],
+  "getting_virtual_card": [
+    "How to obtain a regular reusable virtual bank card.",
+    "The customer wants a reusable digital payment card."
+  ],
+  "lost_or_stolen_card": [
+    "A physical bank card has been lost or stolen and needs to be secured or replaced.",
+    "The physical card is missing or has been taken by someone else."
+  ],
+  "lost_or_stolen_phone": [
+    "The customer's mobile phone has been lost or stolen and access to the banking account must be secured.",
+    "The customer has lost their phone or had it stolen."
+  ],
+  "order_physical_card": [
+    "How to place an order for a physical bank card through the banking service.",
+    "The customer wants to submit an order for a physical card."
+  ],
+  "passcode_forgotten": [
+    "The customer has forgotten the passcode for accessing the banking app or account.",
+    "The customer cannot remember their app access code."
+  ],
+  "pending_card_payment": [
+    "A card purchase is pending, still processing, or has not yet been completed.",
+    "A card purchase remains in processing status."
+  ],
+  "pending_cash_withdrawal": [
+    "An ATM cash withdrawal is pending or still being processed.",
+    "A cash machine withdrawal has not yet been finalized."
+  ],
+  "pending_top_up": [
+    "An account top up is pending or still being processed.",
+    "Money added to the account is still processing."
+  ],
+  "pending_transfer": [
+    "A bank transfer is pending or still being processed.",
+    "A bank transfer has not yet been finalized."
+  ],
+  "pin_blocked": [
+    "The card PIN has been blocked, for example after incorrect attempts, and needs to be unblocked.",
+    "The customer cannot use their PIN because it has been locked."
+  ],
+  "receiving_money": [
+    "How to receive money or payments from another person into the account.",
+    "The customer asks how another person can send them money."
+  ],
+  "Refund_not_showing_up": [
+    "A merchant refund has been issued but has not appeared in the customer's account.",
+    "Money refunded by a merchant is not visible in the account."
+  ],
+  "request_refund": [
+    "How to request or obtain a refund for a purchase or payment.",
+    "The customer wants to ask for their payment back."
+  ],
+  "reverted_card_payment?": [
+    "A card purchase has been reverted or reversed after being initiated.",
+    "A previously initiated card payment has been reversed."
+  ],
+  "supported_cards_and_currencies": [
+    "Which payment cards and currencies are accepted for funding or using the banking service.",
+    "The customer asks which card types and currencies can be used with the service."
+  ],
+  "terminate_account": [
+    "How to close, delete, or terminate a bank account.",
+    "The customer wants to permanently close their account."
+  ],
+  "top_up_by_bank_transfer_charge": [
+    "A fee or charge for topping up the account using a bank transfer.",
+    "The customer paid a fee to fund the account via bank transfer."
+  ],
+  "top_up_by_card_charge": [
+    "A fee or charge for topping up the account using a payment card.",
+    "The customer paid a fee to fund the account with a card."
+  ],
+  "top_up_by_cash_or_cheque": [
+    "How or whether to top up the account using cash or a cheque.",
+    "The customer wants to deposit physical money or a cheque into the account."
+  ],
+  "top_up_failed": [
+    "An attempt to add money to the account failed or was unsuccessful.",
+    "The customer could not successfully add funds to the account."
+  ],
+  "top_up_limits": [
+    "Limits on the amount or frequency of account top ups.",
+    "The customer asks how much money they are permitted to add."
+  ],
+  "top_up_reverted": [
+    "An account top up was reversed and the added money was returned or removed.",
+    "A previously initiated account funding transaction was reversed."
+  ],
+  "topping_up_by_card": [
+    "How to add money to the account using a payment card.",
+    "The customer wants instructions for funding the account with a card."
+  ],
+  "transaction_charged_twice": [
+    "The same transaction or purchase was charged more than once.",
+    "The customer has been billed twice for one purchase or transaction."
+  ],
+  "transfer_fee_charged": [
+    "A fee was charged for making a bank transfer.",
+    "The customer was billed a fee for sending a bank transfer."
+  ],
+  "transfer_into_account": [
+    "How to transfer money into the customer's bank account, including bank transfer details.",
+    "The customer asks how to send funds by bank transfer into their own account."
+  ],
+  "transfer_not_received_by_recipient": [
+    "A sent bank transfer has not reached the intended recipient's account.",
+    "The customer sent a transfer but the other person has not received it."
+  ],
+  "transfer_timing": [
+    "How long a bank transfer takes or when it should arrive.",
+    "The customer asks how soon a bank transfer will arrive."
+  ],
+  "unable_to_verify_identity": [
+    "The customer is unable to complete identity verification or the verification process failed.",
+    "The customer is having trouble completing the identity check."
+  ],
+  "verify_my_identity": [
+    "How to complete identity verification and what identification is required.",
+    "The customer asks what steps or documents are needed for an identity check."
+  ],
+  "verify_source_of_funds": [
+    "How to verify the origin or source of the customer's money or funds.",
+    "The customer needs to demonstrate where their funds came from."
+  ],
+  "verify_top_up": [
+    "How to verify or confirm an account top up or the card used to fund it.",
+    "The customer needs to confirm an account funding transaction."
+  ],
+  "virtual_card_not_working": [
+    "A virtual bank card is not working or cannot be used.",
+    "The customer reports that their digital card cannot be used."
+  ],
+  "visa_or_mastercard": [
+    "Whether the bank card is issued on the Visa or Mastercard network.",
+    "The customer asks which payment network their card belongs to."
+  ],
+  "why_verify_identity": [
+    "Why identity verification is required by the banking service.",
+    "The customer asks the reason for the required identity check."
+  ],
+  "wrong_amount_of_cash_received": [
+    "An ATM dispensed an incorrect amount of cash compared with the withdrawal request.",
+    "The cash machine gave the customer a different amount from the requested cash."
+  ],
+  "wrong_exchange_rate_for_cash_withdrawal": [
+    "An incorrect currency exchange rate was applied when withdrawing cash from an ATM.",
+    "The currency conversion rate used for a cash machine withdrawal appears wrong."
+  ]
+}

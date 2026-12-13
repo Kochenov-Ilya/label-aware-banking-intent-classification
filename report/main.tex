@@ -1,0 +1,260 @@
+\documentclass{article}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{mathtext}
+\usepackage[T2A,T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,adjustbox}
+\usepackage[authoryear,round]{natbib}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{microtype}
+\hypersetup{hidelinks}
+\setlength{\emergencystretch}{2em}
+\setlength{\textfloatsep}{12pt plus 2pt minus 3pt}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.75}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{4}
+\setcounter{totalnumber}{6}
+\newcommand{\norm}[1]{\operatorname{norm}(#1)}
+\newcommand{\ce}{\mathcal L_{\mathrm{CE}}}
+\newcommand{\supc}{\mathcal L_{\mathrm{SupCon}}}
+\newcommand{\lab}{\mathcal L_{\mathrm{label}}}
+\title{Label-Aware Contrastive Learning for Few-Shot Banking Intent Classification}
+\author{Ilya Kochenov\\NLP Course, Autumn 2026}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Fine-grained banking intent classification is challenging when only a few labeled utterances are available per class. We investigate whether natural-language descriptions of intent labels provide a useful auxiliary training signal beyond standard supervised contrastive learning. We use a shared residual projection on frozen sentence embeddings, trained with cross-entropy and optional utterance--utterance and utterance--label contrastive objectives. We evaluate 25 configurations on BANKING77 in 5- and 10-shot regimes, with three nested support seeds and a separate five-example-per-class development set. The validation-selected score-fusion method achieves 86.02\% and 88.52\% mean test accuracy, improving frozen BGE logistic regression by 1.28 and 0.69 percentage points (pp), respectively. Paired query bootstrap intervals for both gains exclude zero. Controlled ablations show that label alignment improves a cross-entropy head in both regimes; the gain is larger in 5-shot. End-to-end fine-tuning and a second embedding backbone provide additional evidence, with limitations on attribution. We do not claim state-of-the-art performance because published protocols and available supervision differ.
+\par\noindent Project code: \url{https://github.com/Kochenov-Ilya/label-aware-banking-intent-classification}.
+\end{abstract}
+
+\section{Introduction}
+Intent classification maps a customer utterance to an actionable category, for example distinguishing a failed payment from a pending payment. In banking, many classes share words and entities but differ in the transaction type or state. Labeling new classes is expensive, while deploying a classifier trained on only a handful of examples risks unreliable discrimination between neighboring intents. Strong sentence encoders provide useful semantic representations, but the available examples may not adequately express all distinctions in the label taxonomy.
+
+This study asks whether intent descriptions can serve as additional anchors during supervised adaptation. Unlike approaches that generate many new labeled utterances or invoke an LLM for each prediction, our primary method uses fixed descriptions, cached embeddings, and a lightweight trainable head. We examine (i) whether label alignment improves classification under controlled conditions, (ii) how utterance contrast and label semantics interact at different shot counts, and (iii) whether the effect persists across embedding backbones and full encoder adaptation. We also evaluate semantic classifier initialization, multiple descriptions, hard negatives, prototype mixing and score fusion. The contribution is an empirical study of this combination, not a claim that contrastive learning or label semantics are individually novel.
+
+\subsection{Team}
+\textbf{Ilya Kochenov} is the sole project author, responsible for the research design, experiment execution, analysis, and report preparation. AI assistance was used in drafting label descriptions, code and report materials.
+
+\input{related_work.tex}
+
+\section{Model Description}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/model_architecture.pdf}
+\caption{Shared frozen-encoder architecture. During training, CE, utterance contrast and label alignment supervise the projection head. Inference uses the classifier, projected centroids or validation-selected fusion.}
+\label{fig:architecture}
+\end{figure}
+\subsection{Shared text representation}
+Let $f$ be a pretrained encoder and $u=\norm{f(x)}$ an L2-normalized vector. For frozen BGE, $d=768$; for Qwen3, $d=1024$. We use a shared residual head for both utterances and label descriptions:
+\begin{equation}
+ g_\theta(u)=\norm{u+0.1\operatorname{MLP}_\theta(u)}.
+\end{equation}
+The MLP applies layer normalization, a linear layer, GELU, dropout and a second linear layer. The final residual layer is initialized to zero, so the initial mapping preserves the pretrained embedding geometry. The hidden width is 128 in the initial ablations. The classifier contains a trainable vector $w_c$ for each intent; its logit is $a_{ic}=g_\theta(u_i)^\top\norm{w_c}/\tau$, where $\tau$ is a temperature. Cross-entropy is $\ce=-B^{-1}\sum_i\log\operatorname{softmax}(a_i)_{y_i}$.
+
+\subsection{Label-aware and supervised contrastive objectives}
+Each intent has a natural-language description $t_c$. Descriptions were generated with AI from the label taxonomy, without using development or test utterances in their construction, according to the project preparation protocol. They are fixed throughout training and evaluation. For example, the description of \texttt{declined\_card\_payment} specifies a refused card purchase, whereas \texttt{pending\_card\_payment} describes a purchase that is still processing. We encode descriptions with the same encoder and head, $v_c=g_\theta(\norm{f(t_c)})$, and compute
+\begin{equation}
+ \lab=-\frac1B\sum_{i=1}^{B}\log\frac{\exp(z_i^\top v_{y_i}/\tau)}{\sum_{c=1}^{77}\exp(z_i^\top v_c/\tau)},\quad z_i=g_\theta(u_i).
+\end{equation}
+Every other class acts as a negative. This loss uses semantic supervision through class descriptions rather than relying only on the finite support utterances. For comparison, supervised contrastive learning uses the positive set $P(i)=\{j\ne i:y_j=y_i\}$:
+\begin{equation}
+ \supc=-\frac1{|I|}\sum_{i\in I}\frac1{|P(i)|}\sum_{p\in P(i)}\log\frac{\exp(z_i^\top z_p/\tau)}{\sum_{j\ne i}\exp(z_i^\top z_j/\tau)},
+\end{equation}
+where $I=\{i:|P(i)|>0\}$. The joint objective is
+\begin{equation}
+ \mathcal L=\ce+\lambda_s\supc+\lambda_l\lab.
+\end{equation}
+For frozen heads, the full support set is one batch, ensuring same-class positives. During end-to-end adaptation, class-balanced batches ensure at least two examples per represented class. The label branch has 77 classes in both cases.
+
+\subsection{Variants and inference}
+For semantic prototype inference (E09), we compute a normalized class mean and mix it with the projected description:\begin{equation}m_c=\norm{K^{-1}\sum_{i:y_i=c}z_i},\quad p_c=\norm{\alpha m_c+(1-\alpha)v_c}.\end{equation} Prediction uses maximum cosine similarity. E12 initializes classifier weights from descriptions; E13 averages two projected descriptions per class and renormalizes; E14 selects five closest other descriptions using frozen cosine similarity and doubles their contributions in the label-loss denominator. Equivalently, it adds $\log 2$ to the corresponding negative logits. These variants test different ways of exploiting class semantics.
+
+E15 combines normalized probabilities from a trained head, logistic regression and projected centroids. If $P_h$, $P_r$, $P_p$ are their distributions (prototype cosine scores divided by temperature before softmax), the prediction is
+\begin{equation}
+ \hat y=\arg\max_c [\beta_hP_h(c)+\beta_rP_r(c)+\beta_pP_p(c)],\quad \sum_j\beta_j=1,\;\beta_j\ge0.
+\end{equation}
+The validation-selected 5-shot configuration combines E10 and projected support centroids equally ($\alpha=1$); 10-shot combines E14 (0.25) and frozen logistic regression (0.75). No descriptions are directly mixed into the final centroid. The model uses label semantics during training. This distinction matters because direct prototype mixing did not improve test accuracy.
+
+\section{Dataset}
+We use the public English BANKING77 benchmark \citep{casanueva2020,dataset}, retrieved through the Hugging Face \texttt{datasets} library. It contains short customer utterances and 77 fine-grained intent labels. No proprietary banking data are used. The dataset is distributed under CC BY 4.0; it can be obtained from \url{https://huggingface.co/datasets/PolyAI/banking77} via \texttt{load\_dataset("PolyAI/banking77")}. The task is closed-set, single-label, 77-way classification: for utterance $x$ predict $y\in\{1,\ldots,77\}$. All classes are known at training time; this is not novel-class generalization or out-of-scope detection.
+\begin{table}[!htbp]\centering\small
+\caption{Dataset statistics and support sizes. Development and support samples are subsets of the official train partition.}\label{tab:dataset}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{lr}\toprule Quantity & Value\\\midrule
+Official train / test & 10,003 / 3,080\\
+Number of intents & 77\\
+Train samples per intent (min--max) & 35--187\\
+Train utterance length (mean / median, words) & 11.95 / 10\\
+Duplicate normalized train rows & 4\\
+5-shot / 10-shot support size & 385 / 770\\
+Fixed development size & 385\\
+Test samples per intent & 40\\\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.47\linewidth]{figures/class_distribution.pdf}\hfill
+\includegraphics[width=.47\linewidth]{figures/query_lengths.pdf}
+\caption{Distribution of class frequencies and utterance lengths in the official training partition.}\label{fig:eda}
+\end{figure}
+The development set is sampled first (five distinct examples per class, seed 2026). All texts matching its stripped, case-folded strings are excluded from the support pool. For seeds 42, 123 and 777, ten distinct examples are sampled per class; the first five form the nested 5-shot split. Each seed and shot count is shared across every method. We save row indices, label order and a dataset fingerprint. Although only $K$ examples per class are used for gradient updates or classifier fitting, development uses another five labeled examples per class. The effective labeled budgets per run are therefore 770 and 1,155 (support plus development), not strict 385 and 770. The remaining training data are not used to fit task models. The official test partition is retained for final evaluation; its labels are not used for model selection.
+
+\section{Experiments}
+\subsection{Metrics}
+Let $N$ be the number of test utterances and $C=77$ the number of intents. The primary metric is accuracy, the fraction of correct top-1 decisions:
+\begin{equation}
+ \mathrm{Acc}=\frac{1}{N}\sum_{i=1}^{N}\mathbf{1}[\hat y_i=y_i].
+\end{equation}
+For each class $c$, let $TP_c$, $FP_c$ and $FN_c$ denote true positives, false positives and false negatives. Macro-F1 weights all classes equally:
+\begin{equation}
+ \mathrm{MacroF1}=\frac{1}{C}\sum_{c=1}^{C}\frac{2TP_c}{2TP_c+FP_c+FN_c}.
+\end{equation}
+A term with a zero denominator is defined as zero. Top-3 accuracy uses the three highest-scoring classes $T_3(x_i)$:
+\begin{equation}
+ \mathrm{Acc@3}=\frac{1}{N}\sum_{i=1}^{N}\mathbf{1}[y_i\in T_3(x_i)].
+\end{equation}
+We report mean and sample standard deviation over three support seeds; each run uses the same official 3,080-query test set. Improvements are reported in percentage points.
+
+\subsection{Experiment Setup}
+The experiment grid contains 25 methods, two support budgets and three seeds: 150 validation runs and 150 final test runs, plus 72 hyperparameter-search evaluations. The official test was evaluated only after the method configurations were frozen.
+\begin{table}[!htbp]\centering\small
+\caption{Initial frozen-head and end-to-end training settings.}\begin{adjustbox}{max width=\linewidth}\begin{tabular}{lll}\toprule Setting & E05--E08 & E23--E25\\\midrule
+Epochs & 60 & 4\\
+Optimizer & AdamW & AdamW\\
+Encoder LR & frozen & $2\cdot10^{-5}$\\
+Head LR & $10^{-3}$ & $10^{-3}$\\
+Weight decay & .01 & .01\\
+Dropout / hidden width & .1 / 128 & .1 / 128\\
+Temperature & .07 & .07\\
+$\lambda_s$ when enabled & .5 & .25\\
+$\lambda_l$ when enabled & .5 & .5\\
+Batching & full support & 8 classes/group\\
+Gradient clipping & 5 & 1\\
+Schedule & constant & linear, 10\% warmup\\\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+For E10/E11 we perform a restricted random search separately per shot count and loss family: 12 configurations including the original one are evaluated on seed 42, and the top three are evaluated on the other two seeds. This gives 72 tuning evaluations. Search ranges cover epochs (20, 40, 60, 100), learning rate ($10^{-4}$, $3\cdot10^{-4}$, $10^{-3}$), hidden width (64,128,256), dropout (.1,.2,.3), temperature (.03,.07,.1), and loss coefficients. The best mean development accuracy determines the locked configuration. E12--E14 independently modify E11. Fusion weights use a simplex grid with step .25 on development predictions. Qwen3 transfers the selected head configurations and selects its own fusion weights. No neural parameters are reoptimized on test.
+\begin{table}[!htbp]\centering\small
+\caption{Selected hyperparameters for E10 and E11. E12--E14 use the corresponding E11 configuration.}\begin{adjustbox}{max width=\linewidth}\begin{tabular}{lrrrr}\toprule & E10 (5) & E10 (10) & E11 (5) & E11 (10)\\\midrule
+Epochs &100&60&60&60\\
+Head LR & .001&.001&.001&.001\\
+Hidden width &128&128&128&256\\
+Dropout & .3&.1&.1&.1\\
+Temperature &.10&.07&.07&.07\\
+$\lambda_s$ &0&0&.10&.25\\
+$\lambda_l$ &1&.5&1&.5\\\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+
+\paragraph{Statistical analysis.}
+Primary comparison: E15 against E02, fixed before test evaluation. We report test accuracy, macro-averaged F1 over 77 classes, and top-3 accuracy (true class among the three highest scores). Mean and sample standard deviation are computed across three seeds. For each query $i$, define $d_i$ as the average difference in correctness indicators across the paired seeds. Resample 3,080 query indices with replacement, using the same index sample for both methods; the mean of the resampled $d_i$ gives a bootstrap estimate. We use 10,000 replicates and the 2.5/97.5 percentiles. This preserves pairing across methods and seeds but conditions on the three support sets. Secondary comparisons are exploratory without multiplicity adjustment. All models use identical support and development sets for the given seed and shot count.
+
+\subsection{Baselines}
+E01 fits word (1--2) and character (3--5, within word boundaries) TF-IDF features with sublinear term frequency, followed by logistic regression ($C=10$, maximum 500 iterations). E02 uses L2-normalized BGE embeddings with the same logistic regression settings. E03 predicts the nearest normalized class centroid. E04 uses SetFit with BGE, one contrastive epoch, five pair-sampling iterations, batch size 16 and encoder learning rate $2\times10^{-5}$, followed by the library's logistic regression head. SetFit is an implemented competitor, not a reproduction of the original paper's exact configuration.
+
+E05--E08 share the residual architecture, initialization and optimizer budget, differing only in the use of SupCon and label alignment. E09 reuses E08 with semantic prototypes ($\alpha=.7$). E10--E15 test hyperparameter selection and inference variants. E16--E22 transfer the frozen-head methods to Qwen3; E23--E25 unfreeze BGE and test CE, CE+label and the combined loss. Both backbones use maximum sequence length 128. BGE uses CLS pooling and Qwen3 last-non-padding-token pooling, left padding and no instruction prompt.
+
+\section{Results}
+\subsection{Main results}
+\begin{table}[!htbp]\centering\small
+\caption{Selected test results (\%); accuracy is mean $\pm$ sample SD. Full results in Appendix~\ref{app:all}.}\label{tab:main}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{lrrrr}\toprule
+ & \multicolumn{2}{c}{5-shot} & \multicolumn{2}{c}{10-shot}\\
+Method & Accuracy & Macro-F1 & Accuracy & Macro-F1\\\midrule
+E01 TF-IDF + LR & $65.13\pm1.20$ & 64.70 & $75.03\pm0.77$ & 74.88\\
+E02 BGE + LR & $84.74\pm0.73$ & 84.58 & $87.82\pm0.52$ & 87.73\\
+E04 SetFit & $80.11\pm0.51$ & 79.10 & $83.23\pm0.62$ & 82.70\\
+E07 CE + label & $85.31\pm0.37$ & 85.24 & $88.04\pm0.10$ & 87.98\\
+E10 tuned label & $85.93\pm0.26$ & 85.85 & $88.04\pm0.10$ & 87.98\\
+E15 score fusion & \textbf{$86.02\pm0.20$} & \textbf{85.93} & \textbf{$88.52\pm0.41$} & \textbf{88.45}\\
+E22 Qwen3 fusion & $83.73\pm0.25$ & 83.60 & $87.29\pm0.16$ & 87.22\\
+E25 end-to-end combined & $81.83\pm0.38$ & 81.40 & $87.79\pm0.23$ & 87.73\\
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+E15 achieves the highest mean accuracy among the 25 evaluated methods for both shot budgets. Its gains against E02 are 1.277 pp and 0.693 pp. Macro-F1 increases by 1.35 and 0.72 pp. Top-3 accuracy is 94.86\% versus 95.16\% in 5-shot, and 96.95\% versus 96.84\% in 10-shot. Thus the improvement is primarily in the top-ranked decision, not universally in the broader top-three ranking. The standard deviation of accuracy also decreases for E15, though three seeds are insufficient to establish a general stability guarantee. Relative to TF-IDF, the frozen encoder provides a substantially larger improvement than the subsequent task-specific modifications, underscoring the importance of strong representation baselines.
+\begin{figure}[!htbp]\centering\includegraphics[width=.68\linewidth]{figures/few_shot_accuracy.pdf}\caption{Accuracy across the two support budgets for selected methods.}\end{figure}
+
+\subsection{Ablation and transfer}
+\begin{table}[!htbp]\centering\small
+\caption{Test accuracy changes (pp) relative to the indicated control.}\label{tab:abl}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{llrr}\toprule Component & Comparison & 5-shot & 10-shot\\\midrule
+SupCon & E06--E05 & $-0.62$ & $+0.35$\\
+Label alignment & E07--E05 & $+0.97$ & $+0.39$\\
+Both losses & E08--E05 & $+0.66$ & $+0.63$\\
+Semantic prototypes & E09--E08 & $-0.31$ & $-1.03$\\
+Label tuning & E10--E07 & $+0.62$ & $0.00$\\
+Combined tuning & E11--E08 & $+0.42$ & $-0.21$\\
+Label initialization & E12--E11 & $+0.42$ & $-0.11$\\
+Two descriptions & E13--E11 & $-0.03$ & $+0.23$\\
+Hard negatives & E14--E11 & $+0.11$ & $+0.05$\\
+Final fusion & E15--E02 & $+1.28$ & $+0.69$\\\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+The strongest controlled evidence for the original hypothesis is E07 versus E05: adding label alignment while keeping the architecture and training settings fixed improves both support budgets. SupCon alone hurts 5-shot accuracy but modestly improves 10-shot accuracy. A plausible explanation is that sparse support examples do not fully capture within-intent variation, whereas label descriptions add category-level context; the study does not directly test this mechanism. Mixing descriptions at inference (E09) reduces accuracy relative to the E08 classifier; this comparison changes the inference rule and does not isolate description mixing from all other differences. Hard negatives add little, and the confidence intervals include zero. Tuning improves 5-shot results but not every 10-shot result, consistent with model-selection noise on a small development set.
+\begin{figure}[!htbp]\centering\includegraphics[width=.71\linewidth]{figures/ablation.pdf}\caption{Ablation effects for frozen BGE variants, in percentage points.}\end{figure}
+
+\begin{table}[!htbp]\centering\small
+\caption{Label alignment across adaptation regimes (test accuracy, \%). Qwen3 comparisons also change hyperparameters.}\begin{adjustbox}{max width=\linewidth}\begin{tabular}{lrrrr}\toprule & \multicolumn{2}{c}{5-shot} & \multicolumn{2}{c}{10-shot}\\
+Regime & CE & CE + label & CE & CE + label\\\midrule
+Frozen BGE (E05/E07)&84.34&85.31&87.65&88.04\\
+Frozen Qwen3 (E18/E19)&82.01&83.69&86.70&87.29\\
+End-to-end BGE (E23/E24)&79.13&81.50&87.05&87.84\\\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+Label-aware objectives improve mean accuracy under all three tested regimes. The gain is larger at five shots (0.97, 1.68 and 2.37 pp). Qwen3 comparisons are not fully controlled because selected hyperparameters are transferred from different BGE heads. The frozen BGE CE baseline outperforms end-to-end CE, particularly at five shots (5.21 pp); this does not prove that freezing is always better, since the budgets and optimization schedules differ. Similarly, a larger Qwen3 encoder did not outperform BGE in the tested setup, but prompt choices and tuning may affect its results.
+
+\subsection{Paired uncertainty estimates}
+\begin{table}[!htbp]\centering\small
+\caption{Paired bootstrap test results (pp), conditional on three fixed support seeds. Only E15/E02 is the primary comparison; others are exploratory.}\begin{adjustbox}{max width=\linewidth}\begin{tabular}{lrrr}\toprule Comparison & Shots & Gain & 95\% CI\\\midrule
+E15 vs E02 &5&1.28&[0.74, 1.82]\\
+E15 vs E02 &10&0.69&[0.30, 1.07]\\
+E07 vs E05 &5&0.97&[0.57, 1.37]\\
+E07 vs E05 &10&0.39&[0.06, 0.71]\\
+E06 vs E05 &5&$-0.62$&[$-1.03$, $-0.21$]\\
+E19 vs E18 &5&1.68&[1.11, 2.23]\\
+E24 vs E23 &5&2.37&[1.86, 2.90]\\
+E24 vs E23 &10&0.79&[0.41, 1.18]\\\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+The primary intervals exclude zero in both shot regimes and E15 outperforms E02 in each of the six paired seed/shot runs. This supports a positive effect for the fixed protocol. The inference does not fully quantify variation across possible training samples, future domains or model-selection pipelines. We do not interpret exploratory intervals as corrected hypothesis tests.
+\begin{figure}[!htbp]\centering\includegraphics[width=.67\linewidth]{figures/bootstrap_ci.pdf}\caption{Paired bootstrap intervals for primary and secondary comparisons.}\end{figure}
+
+\subsection{Error Analysis and Reproducibility}
+Across three seeds, E15 fixes 334 baseline errors and introduces 216 new errors in 5-shot (net 118), and fixes 181 while introducing 117 in 10-shot (net 64). The unit is a query--seed prediction, so counts are not distinct customer requests. Remaining confusions include reverted versus failed top-ups, card arrival versus delivery estimates, and pending transfers versus transfer timing. These labels differ in operational status or customer goal rather than broad topic. Such errors motivate semantic label alignment but also illustrate that short utterances can leave the intended action underspecified.
+\begin{figure}[!htbp]\centering\includegraphics[width=.88\linewidth]{figures/confusion_5shot.pdf}\caption{Confusion patterns for E02 and E15 in the 5-shot regime. Counts aggregate the three seeds.}\end{figure}
+
+The final archive records 150 test runs and 462,000 predictions. All 150 validation replays agree exactly with their original top-1 predictions. The saved manifest fixes support indices, class descriptions, model revisions, selected configurations and checkpoint paths. Neural checkpoints are reused; inexpensive classical classifiers are refitted on the same supports. No test-based parameter adjustment is performed. The overlap audit finds no normalized support/development collisions; six test rows match the official training partition, but at most a small number match the selected support sets. Excluding support/development matches changes E15 accuracy negligibly (86.016\% and 88.515\%). The official test set, including these rows, remains the primary result. Code uses Python, PyTorch, Transformers, Sentence Transformers, SetFit, scikit-learn and Datasets; artifacts include per-run predictions and configuration records. The final environment log identifies a Tesla T4, while the stored Qwen configuration records BF16; hardware/precision consistency is not independently established beyond validation replay. Checkpoint paths and sizes, not cryptographic hashes of the weights, were checked.
+
+\begin{table}[!htbp]
+\centering\footnotesize
+\caption{Actual test predictions for seed 42. For each support budget, one corrected error and one newly introduced error are shown; labels are displayed with spaces.}\label{tab:output}
+\begin{tabularx}{\linewidth}{@{}r>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.17\linewidth}@{}}
+\toprule Shots & Utterance & Gold & E02 & E15 \\\midrule
+5 & I am awaiting my refund & Refund not showing up & request refund & Refund not showing up \\
+5 & Where is my deposit? & balance not updated after cheque or cash deposit & balance not updated after cheque or cash deposit & verify source of funds \\
+10 & Can you give me a visa? & visa or mastercard & country support & visa or mastercard \\
+10 & I had a transfer blocked & beneficiary not allowed & beneficiary not allowed & declined transfer \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Limitations}
+The study uses one English banking dataset, two support budgets, and three sampling seeds; conclusions should not be generalized to unseen intents or other domains without further evidence. A separate development set introduces additional labeled supervision, and static AI-generated class descriptions provide external semantic knowledge. Published few-shot splits, development rules, preprocessing and pretrained corpora differ, so literature comparisons cannot establish SOTA. The project does not independently audit potential BANKING77 exposure during BGE or Qwen3 pretraining or description-generator training. No raw-label-only controlled baseline is included, so the specific value of expanded descriptions relative to label names remains unresolved. The Qwen3 backbone is evaluated without instructions and with transferred hyperparameters, while end-to-end and SetFit configurations are not extensively tuned. The bootstrap conditions on fixed support seeds and secondary comparisons are not multiplicity-corrected. No formal latency or memory benchmark is reported, so efficiency is a design property rather than a quantified speedup. The study also does not test out-of-scope rejection, calibration or deployment safety.
+
+\section{Conclusion}
+Label-aware contrastive learning provides a useful training signal for few-shot banking intent classification. The controlled frozen-BGE comparison improves over cross-entropy by 0.97 and 0.39 pp in 5- and 10-shot settings, while the validation-selected fusion improves frozen logistic regression by 1.28 and 0.69 pp with positive paired query bootstrap intervals. The effect is stronger in the smaller support regime. Not all semantic modifications help: direct prototype mixing and hard-negative weighting offer limited benefits in the tested configurations. The main contribution is a reproducible comparative study of query-to-label alignment, rather than a new absolute benchmark record. Future work should evaluate published few-shot splits, a strict annotation budget, raw labels versus descriptions, multiple domains and stronger tuned fine-tuning baselines.
+
+\bibliographystyle{apalike}
+\bibliography{lit}
+\clearpage
+\appendix
+\section{Complete Test Results}\label{app:all}
+\begin{table}[!htbp]\centering\scriptsize
+\caption{All 25 methods: test accuracy (mean $\pm$ SD), macro-F1 and top-3 accuracy (mean), in percent. All results average three seeds. Bold identifies the preselected E15, not necessarily the best in every metric.}\label{tab:all}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llrrrrrr}\toprule
+ & &\multicolumn{3}{c}{5-shot}&\multicolumn{3}{c}{10-shot}\\
+ID & Method & Acc. & F1 & Top-3 & Acc. & F1 & Top-3\\\midrule
+\input{tables/all_results.tex}\end{tabular}
+\end{adjustbox}\end{table}
+
+\end{document}

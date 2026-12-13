@@ -1,0 +1,13 @@
+{
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "transformers": "4.57.6",
+    "sentence-transformers": "5.7.0",
+    "datasets": "4.8.5",
+    "setfit": "1.2.0"
+  },
+  "gpu": "Tesla T4"
+}
